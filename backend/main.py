@@ -2,6 +2,7 @@
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.routers import contratos, avaliacoes
 from app.routers.usuarios import router as usuarios_router
 from app.routers.auth import router as auth_router
 from app.routers.imoveis import router as imoveis_router
@@ -49,6 +50,8 @@ app.include_router(notificacoes_router)
 app.include_router(solicitacoes_visita_router)
 app.include_router(propostas_router)
 app.include_router(imoveis_router)
+app.include_router(contratos.router)
+app.include_router(avaliacoes.router)
 
 
 @app.get("/")

@@ -20,4 +20,8 @@ dist/
 
 # Fotografias enviadas pelos usuários
 backend/uploads/*
-!backend/uploads/.gitkeep
+!backend/uploads/.gitkeepbackend/venv/
+venv/
+frontend/node_modules/
+backend/uploads/
+uploads/

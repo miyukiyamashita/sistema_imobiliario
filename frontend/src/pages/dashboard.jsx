@@ -5,6 +5,8 @@ import { Icon } from "../components/Icon";
 import { apiRequest } from "../services/api";
 import AgendaVisitas from "./AgendaVisitas";
 import Propostas from "./Propostas";
+import Contratos from "./Contratos";
+import Avaliacoes from "./Avaliacoes";
 
 function Status({ value }) {
   const color = value === "Aprovada" || value === "Confirmada" ? "green" : "amber";
@@ -28,12 +30,43 @@ function Dashboard({ usuario, token, onSair, onNavigate, activeInicial = "Visão
     setActive(activeInicial);
   }, [activeInicial]);
 
-  useEffect(() => {
-    if (!token) return;
+  function carregarNotificacoes() {
+    if (!token || token === "demo-token") return;
     apiRequest("/notificacoes", {}, token)
       .then(setNotificacoes)
       .catch((error) => setErroNotificacoes(error.message));
+  }
+
+  useEffect(() => {
+    carregarNotificacoes();
+    if (!token || token === "demo-token") return;
+    const intervalo = setInterval(carregarNotificacoes, 5000);
+    return () => clearInterval(intervalo);
   }, [token]);
+
+  function destinoDaNotificacao(notificacao) {
+    const texto = `${notificacao.tipo || ""} ${notificacao.titulo || ""} ${notificacao.mensagem || ""}`
+      .normalize("NFD")
+      .replace(/[̀-ͯ]/g, "")
+      .toUpperCase();
+
+    if (texto.includes("VISITA") || texto.includes("AGENDAMENTO")) {
+      return usuario.perfil === "CORRETOR_ADMIN" ? "Agenda de Visitas" : "Minhas Visitas";
+    }
+    if (texto.includes("PROPOSTA")) {
+      if (usuario.perfil === "CORRETOR_ADMIN") return "Gerenciar Propostas";
+      if (usuario.perfil === "PROPRIETARIO") return "Propostas Recebidas";
+      return "Minhas Propostas";
+    }
+    if (texto.includes("CONTRATO")) {
+      return "Contratos";
+    }
+    if (texto.includes("AVALIAC")) {
+      const itemAval = navItems.find((n) => n.label.startsWith("Avalia"));
+      return itemAval ? itemAval.label : "Avaliações";
+    }
+    return null;
+  }
 
   useEffect(() => {
     let ativo = true;
@@ -60,6 +93,12 @@ function Dashboard({ usuario, token, onSair, onNavigate, activeInicial = "Visão
   }, [token, usuario.perfil]);
 
   async function marcarNotificacaoComoLida(notificacao) {
+    const abaDestino = destinoDaNotificacao(notificacao);
+    if (abaDestino) {
+      setActive(abaDestino);
+    }
+    setNotificacoesAbertas(false);
+
     if (notificacao.lida) return;
     try {
       const atualizada = await apiRequest(
@@ -68,7 +107,7 @@ function Dashboard({ usuario, token, onSair, onNavigate, activeInicial = "Visão
         token
       );
       setNotificacoes((anteriores) =>
-        anteriores.map((item) => item.id === atualizada.id ? atualizada : item)
+        anteriores.map((item) => (item.id === atualizada.id ? atualizada : item))
       );
     } catch (error) {
       setErroNotificacoes(error.message);
@@ -87,6 +126,7 @@ function Dashboard({ usuario, token, onSair, onNavigate, activeInicial = "Visão
       { icon: "calendar", label: "Minhas Visitas" },
       { icon: "proposal", label: "Minhas Propostas" },
       { icon: "contract", label: "Contratos" },
+      { icon: "bell", label: "Avaliações" },
       { icon: "user", label: "Meu Perfil" },
     ],
     PROPRIETARIO: [
@@ -230,7 +270,7 @@ function Dashboard({ usuario, token, onSair, onNavigate, activeInicial = "Visão
           <div className="relative">
             <button
               type="button"
-              onClick={() => setNotificacoesAbertas(!notificacoesAbertas)}
+              onClick={() => { const abrir = !notificacoesAbertas; setNotificacoesAbertas(abrir); if (abrir) carregarNotificacoes(); }}
               className="relative grid h-10 w-10 place-items-center rounded-full border border-slate-200 text-slate-600"
               aria-label="Notificações"
             >
@@ -435,6 +475,10 @@ function Dashboard({ usuario, token, onSair, onNavigate, activeInicial = "Visão
           <AgendaVisitas token={token} perfil={usuario.perfil} />
         ) : ["Minhas Propostas", "Propostas Recebidas", "Gerenciar Propostas"].includes(active) ? (
           <Propostas token={token} perfil={usuario.perfil} />
+        ) : active === "Contratos" ? (
+          <Contratos token={token} perfil={usuario.perfil} />
+        ) : active === "Avaliações" ? (
+          <Avaliacoes token={token} />
         ) : (
           <div className="grid min-h-[60vh] place-items-center rounded-2xl border border-dashed border-slate-300 bg-white text-center">
             <div>
