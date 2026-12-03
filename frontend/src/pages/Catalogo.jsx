@@ -1,3 +1,9 @@
+import futuraHouse from "../assets/futura-house.png";
+const resolverFoto = (url) => {
+  if (!url) return futuraHouse;
+  if (url.startsWith("http")) return url;
+  return `http://127.0.0.1:8000${url.startsWith("/") ? "" : "/"}${url}`;
+};
 /* eslint-disable react/set-state-in-effect */
 import { useCallback, useEffect, useState } from "react";
 import { Header, Field } from "../components/Layout";
@@ -125,7 +131,7 @@ export default function Catalogo({ onNavigate, onSelectImovel, usuario }) {
               baths: imovel.banheiros,
               cars: imovel.vagas_garagem,
               area: Number(imovel.area),
-              image: imovel.fotos[0]?.url,
+              image: resolverFoto(imovel.fotos?.[0]?.url),
               descricao: imovel.descricao,
               fotos: imovel.fotos,
             };
